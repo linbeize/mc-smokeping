@@ -12,6 +12,7 @@ function admin_header(string $title, string $active = ''): void {
   $nav = [
     'index' => ['index.php', '仪表盘'],
     'targets' => ['targets.php', '监控目标'],
+    'notify' => ['notify.php', '通知设置'],
     'settings' => ['settings.php', '系统设置'],
     'logs' => ['logs.php', '采集日志'],
   ];

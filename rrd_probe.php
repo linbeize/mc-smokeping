@@ -21,6 +21,7 @@
 require __DIR__ . '/lib/bootstrap.php';
 require __DIR__ . '/lib/rrd.php';
 require __DIR__ . '/lib/mc_ping.php';
+require __DIR__ . '/lib/notify.php';
 cli_only();
 
 $opts = getopt('v', ['target:']);
@@ -156,9 +157,18 @@ if (!$canSpawn) {
   }
 }
 
+$probeMs = (int)round((microtime(true) - $t0) * 1000);
+
+// 离线/恢复通知：所有目标采完后统一判断，状态只由父进程读写，不会并发冲突
+try {
+  process_alerts($list, (int)floor($t0));
+} catch (Throwable $e) {
+  out('ERROR notify: ' . $e->getMessage());
+}
+
 write_json(heartbeat_path(), [
   'ts' => time(),
-  'duration_ms' => (int)round((microtime(true) - $t0) * 1000),
+  'duration_ms' => $probeMs,   // 只算采集，不含发通知的时间
   'targets' => count($list),
   'php' => PHP_VERSION,
   'proc_open' => function_exists('proc_open'),   // 采集用的是 CLI，FPM 里禁用 proc_open 不影响并发

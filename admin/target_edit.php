@@ -13,7 +13,7 @@ $form = $existing ?? target_defaults();
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
   require_post_csrf();
   $in = $_POST;
-  foreach (['srv', 'enabled', 'public'] as $b) $in[$b] = !empty($_POST[$b]);   // 未勾选的复选框不会提交
+  foreach (['srv', 'enabled', 'public', 'notify'] as $b) $in[$b] = !empty($_POST[$b]);   // 未勾选的复选框不会提交
   $s = settings();
   $n = normalize_target($in, $existing, $errors, $s['targets']);
   if ($n) {
@@ -96,6 +96,7 @@ admin_header($existing ? '编辑目标' : '添加目标', 'targets');
         <label class="chk"><input type="checkbox" name="enabled" value="1" <?= $form['enabled'] ? 'checked' : '' ?>> 启用采集</label>
         <label class="chk"><input type="checkbox" name="public" value="1" <?= $form['public'] ? 'checked' : '' ?>> 前台可见</label>
         <label class="chk"><input type="checkbox" name="srv" value="1" <?= $form['srv'] ? 'checked' : '' ?>> 解析 SRV 记录（_minecraft._tcp）</label>
+        <label class="chk"><input type="checkbox" name="notify" value="1" <?= $form['notify'] ? 'checked' : '' ?>> 离线通知（需先在「通知设置」中开启）</label>
       </div>
     </div>
 

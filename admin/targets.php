@@ -82,7 +82,7 @@ admin_header('监控目标', 'targets');
         </td>
         <td><b><?= h($t['name']) ?></b><div class="muted small mono"><?= h($t['id']) ?></div><?php if ($t['note']): ?><div class="muted small"><?= h($t['note']) ?></div><?php endif; ?></td>
         <td class="mono small"><?= h($t['host'] . ':' . $t['port']) ?><?php if (!empty($s['resolved'])): ?><div class="muted"><?= h($s['resolved']) ?></div><?php endif; ?></td>
-        <td class="small muted"><?= (int)$t['probes_per_minute'] ?> 次/分 · 超时 <?= (int)$t['timeout_ms'] ?>ms<br>间隔 <?= (int)$t['probe_interval_ms'] ?>ms · 协议 <?= (int)$t['protocol_version'] ?><?= $t['srv'] ? ' · SRV' : '' ?></td>
+        <td class="small muted"><?= (int)$t['probes_per_minute'] ?> 次/分 · 超时 <?= (int)$t['timeout_ms'] ?>ms<br>间隔 <?= (int)$t['probe_interval_ms'] ?>ms · 协议 <?= (int)$t['protocol_version'] ?><?= $t['srv'] ? ' · SRV' : '' ?><?= $t['notify'] ? '' : ' · 🔕不通知' ?></td>
         <td><?= status_badge($t, $s) ?><div class="small"><?= fmt_ms($s['p50'] ?? null) ?></div></td>
         <td><form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= h($t['id']) ?>"><button class="btn sm" name="action" value="toggle_enabled"><?= $t['enabled'] ? '✅ 启用' : '⏸ 停用' ?></button></form></td>
         <td><form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= h($t['id']) ?>"><button class="btn sm" name="action" value="toggle_public"><?= $t['public'] ? '👁 公开' : '🔒 隐藏' ?></button></form></td>

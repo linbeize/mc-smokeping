@@ -40,4 +40,20 @@ if ($action === 'test') {
   ]);
 }
 
+if ($action === 'test_notify') {
+  require_post_csrf(true);
+  require dirname(__DIR__) . '/lib/notify.php';
+  $ch = (string)($_GET['channel'] ?? '');
+  if (!in_array($ch, ['webhook', 'email'], true)) json_out(['ok' => false, 'error' => 'unknown channel'], 400);
+  $errors = [];
+  $n = notify_from_post(settings()['notify'], $errors, $ch);   // 用表单当前值；密码留空则用已保存的
+  if ($errors) json_out(['ok' => false, 'error' => implode('；', $errors)]);
+  session_write_close();
+  @set_time_limit(60);
+  $msg = build_message('test', null, null, null);
+  $err = $ch === 'webhook' ? send_webhook($n['webhook'], $msg) : send_email($n['email'], $msg);
+  notify_record($msg, $ch, $err);
+  json_out($err === null ? ['ok' => true] : ['ok' => false, 'error' => $err]);
+}
+
 json_out(['ok' => false, 'error' => 'unknown action'], 400);

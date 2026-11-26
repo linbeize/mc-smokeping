@@ -23,6 +23,9 @@ $checks = [
   [$cliProc = isset($hb['proc_open']) ? (bool)$hb['proc_open'] : (function_exists('proc_open') ? true : null),
     '并发探测 (CLI proc_open)',
     $cliProc === true ? '可用' : ($cliProc === null ? '等待首次采集后检测' : '命令行 PHP 禁用了 proc_open，将串行探测，目标多时可能超过 60 秒')],
+  [($nt = settings()['notify'])['enabled'] && ($nt['webhook']['enabled'] || $nt['email']['enabled']) ? true : null, '离线通知',
+    !$nt['enabled'] ? '未开启，可在「通知设置」中配置 Webhook / 邮件'
+      : (implode(' + ', array_filter([$nt['webhook']['enabled'] ? 'Webhook' : '', $nt['email']['enabled'] ? '邮件' : ''])) ?: '已开启但没有启用任何渠道')],
   [!$ddInWeb ? true : null, '数据目录位置', $ddInWeb ? '位于 Web 根目录内，Apache 已用 .htaccess 拦截；nginx 需手动 deny（见 README），或在 config.php 中把 data_dir 移出' : '在 Web 根目录之外 ✓'],
 ];
 

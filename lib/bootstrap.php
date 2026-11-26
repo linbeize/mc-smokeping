@@ -3,7 +3,7 @@
 if (defined('MC3_BOOT')) return;
 define('MC3_BOOT', 1);
 define('MC3_ROOT', dirname(__DIR__));
-define('MC3_VERSION', '2.0.0');
+define('MC3_VERSION', '2.1.0');
 
 // RRD 一次探测的时间预算：必须在 cron 的 60 秒内完成
 define('MC3_PROBE_BUDGET_MS', 50000);
@@ -81,6 +81,30 @@ function default_settings(): array {
       'username'      => 'admin',
       'password_hash' => '',
     ],
+    'notify' => [
+      'enabled'        => false,
+      'threshold'      => 3,      // 连续 N 轮（分钟）全部失败才算离线，避免抖动误报
+      'on_recover'     => true,   // 恢复时通知
+      'repeat_minutes' => 0,      // 持续离线时每隔 N 分钟再提醒一次，0 = 不重复
+      'site_url'       => '',     // 通知里的链接，例如 https://mc.example.com/
+      'webhook' => [
+        'enabled' => false,
+        'type'    => 'generic',   // generic | wecom | dingtalk | feishu | discord | telegram
+        'url'     => '',
+        'secret'  => '',          // 钉钉/飞书加签密钥（可选）
+        'chat_id' => '',          // Telegram
+      ],
+      'email' => [
+        'enabled'     => false,
+        'smtp_host'   => '',
+        'smtp_port'   => 465,
+        'smtp_secure' => 'ssl',   // ssl | starttls | none
+        'smtp_user'   => '',
+        'smtp_pass'   => '',
+        'from'        => '',
+        'to'          => '',      // 多个收件人用逗号分隔
+      ],
+    ],
     'targets' => [],
   ];
 }
@@ -124,7 +148,7 @@ function target_defaults(): array {
     'id' => '', 'name' => '', 'host' => '', 'port' => 25565,
     'timeout_ms' => 1500, 'probes_per_minute' => 5, 'probe_interval_ms' => 1500,
     'protocol_version' => 760, 'srv' => true, 'enabled' => true, 'public' => true,
-    'note' => '',
+    'notify' => true, 'note' => '',
   ];
 }
 
@@ -196,7 +220,7 @@ function normalize_target(array $in, ?array $existing, array &$errors, array $al
       $budget / 1000, MC3_PROBE_BUDGET_MS / 1000);
   }
 
-  foreach (['srv', 'enabled', 'public'] as $b) {
+  foreach (['srv', 'enabled', 'public', 'notify'] as $b) {
     $t[$b] = array_key_exists($b, $in) ? filter_var($in[$b], FILTER_VALIDATE_BOOLEAN) : (bool)$d[$b];
   }
   $t['note'] = u_sub(trim((string)($in['note'] ?? $d['note'])), 200);
