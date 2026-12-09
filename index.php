@@ -4,7 +4,10 @@ require __DIR__ . '/lib/bootstrap.php';
 require __DIR__ . '/lib/auth.php';
 require_view();
 
-$list = visible_targets();
+$PAGE = $MC3_PAGE ?? 'status';   // status = 服务器列表 ping 页；play = 游戏内延迟页（play.php）
+$all = visible_targets();
+$list = array_values(array_filter($all, function ($t) use ($PAGE) { return ($t['mode'] === 'play') === ($PAGE === 'play'); }));
+$otherCount = count($all) - count($list);
 $ids = array_column($list, 'id');
 $target = (string)($_GET['target'] ?? '');
 if (!in_array($target, $ids, true)) $target = $ids[0] ?? '';
@@ -30,8 +33,9 @@ $boot = [
   'ranges' => array_map(function ($v) { return $v[0]; }, range_map()),
   'status' => $status,
   'now' => time(),
+  'page' => $PAGE,
 ];
-$title = (string)site('title');
+$title = (string)site('title') . ($PAGE === 'play' ? ' · 游戏内延迟' : '');
 ?>
 <!doctype html>
 <html lang="zh-CN">
@@ -47,6 +51,7 @@ $title = (string)site('title');
     <h1><?= h($title) ?></h1>
     <span class="sp"></span>
     <span class="muted small" id="updated"></span>
+    <?php if ($otherCount > 0): ?><a class="btn sm" href="<?= $PAGE === 'play' ? 'index.php' : 'play.php' ?>"><?= $PAGE === 'play' ? '← 服务器列表延迟' : '游戏内延迟 →' ?></a><?php endif; ?>
     <a class="btn sm" href="admin/">管理后台</a>
   </div>
 
@@ -55,7 +60,7 @@ $title = (string)site('title');
   <?php endif; ?>
 
   <?php if (!$list): ?>
-    <div class="card">还没有监控目标。请到 <a href="admin/">管理后台</a> 添加。</div>
+    <div class="card">还没有<?= $PAGE === 'play' ? '游戏内延迟' : '' ?>监控目标。请到 <a href="admin/">管理后台</a> 添加<?= $PAGE === 'play' ? '（测量方式选「游戏内 ping」）' : '' ?>。</div>
   <?php else: ?>
 
   <div class="grid" id="cards"></div>
@@ -149,7 +154,7 @@ $title = (string)site('title');
 
   async function refreshStatus() {
     try {
-      const r = await fetch('api.php?action=status', { cache: 'no-store' });
+      const r = await fetch('api.php?action=status&page=' + B.page, { cache: 'no-store' });
       const j = await r.json();
       if (j.ok) { statusList = j.targets; renderCards(); }
     } catch (e) {}

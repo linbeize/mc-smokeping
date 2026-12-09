@@ -14,7 +14,9 @@ $action = $_GET['action'] ?? 'status';
 
 if ($action === 'status') {
   $list = [];
+  $page = $_GET['page'] ?? '';
   foreach (visible_targets() as $t) {
+    if ($page !== '' && (($t['mode'] === 'play') !== ($page === 'play'))) continue;
     $s = read_status($t['id']) ?? [];
     $list[] = [
       'id' => $t['id'], 'name' => $t['name'], 'host' => $t['host'], 'port' => $t['port'],
