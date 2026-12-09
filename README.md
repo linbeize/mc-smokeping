@@ -8,6 +8,7 @@ Smokeping 风格的 **Minecraft Java 版服务器延迟 / 丢包监控**，纯 P
 - 管理后台：增删改目标、测试连接、启停 / 隐藏、系统自检、采集日志、站点设置
 - 离线 / 恢复通知：Webhook（通用 JSON、企业微信、钉钉、飞书、Discord、Telegram）和 SMTP 邮件
 - 支持 SRV 记录，多个目标并发采集
+- **游戏内 ping（F3+3 同款，v2.2）**：常驻采集器登录进游戏，每 50ms 一个 ping（20 次/秒，与原版客户端一致）；最近 24 小时保留逐个 ping 的精细数据和实时图，更早的按分钟汇总
 
 ![前台](docs/screenshot-front.png)
 
@@ -109,7 +110,7 @@ runuser -u www -- /www/server/php/82/bin/php /www/wwwroot/example.com/cli.php pa
 - `api.php?action=series&target=ID&range=1d`：图表数据；也可以用 `&start=&end=`（Unix 时间戳）指定时间段
 - `graph.php?target=ID&range=7d&w=1200&h=300`：rrdtool 生成的 PNG，方便嵌入或分享
 
-`range` 可选：`1h 6h 12h 1d 7d 1m 1y`
+`range` 可选：`5m 30m 1h 6h 12h 1d 7d 1m 1y`（`5m`、`30m` 只对游戏内 ping 目标有意义）。游戏内 ping 目标另有 `action=fine`（24 小时内精细数据）和 `action=live`（最近 240 个 ping）。
 
 ## 目录结构
 
@@ -117,7 +118,9 @@ runuser -u www -- /www/server/php/82/bin/php /www/wwwroot/example.com/cli.php pa
 index.php        前台
 graph.php        PNG 图（带 60 秒缓存）
 api.php          只读 JSON 接口
-rrd_probe.php    采集脚本（只能在命令行运行）
+rrd_probe.php    采集脚本（只能在命令行运行；服务器列表 ping）
+rrd_collector.php 常驻采集器（游戏内 ping，systemd 服务）
+tests/           单元测试
 rrd_init.php     手动创建 RRD
 cli.php          命令行管理工具
 config.php       部署配置（数据目录、并发数、首次运行时导入的目标）
@@ -128,6 +131,32 @@ deploy/          Apache / nginx / systemd 配置模板
 ```
 
 监控目标、站点设置、管理员密码都保存在 `数据目录/settings.json`，由后台维护。
+
+## 游戏内 ping（F3+3 同款）
+
+服务器列表 ping 只是状态查询。原版客户端按 F3+3 看到的延迟图，是进入游戏后每个游戏刻（50ms）发一次 ping 包，服务器原样回包，所以每秒 20 个样本。
+
+给目标选择「游戏内 ping」测量方式，并启动常驻采集器：
+
+```bash
+cp deploy/mc3-collector.service /etc/systemd/system/   # 按实际路径和用户修改
+systemctl enable --now mc3-collector
+```
+
+- 采集器用离线模式登录（不需要正版账号），协议固定 1.21.4（1.20.2 起游戏阶段才有 ping 包）。**目标必须不要求正版验证**，例如自己搭的测试服；Hypixel 之类的正版服务器无法使用，请继续用服务器列表 ping。
+- 前台这个目标会出现实时面板（最近 240 个 ping，颜色同原版：≤150ms 绿、≤300ms 黄、更高红）。
+- 存储分层（文件大小固定，不会增长）：
+
+| 时间范围 | 数据 | 来源 |
+|---|---|---|
+| ≤ 10 分钟 | 逐个 ping（50ms） | `data/raw/<id>.raw`（24 小时，约 3.5MB） |
+| ≤ 1 天 | 每秒摘要：最小 / P25 / 中位 / P75 / 最大 / 丢失 | `data/raw/<id>.sec`（约 1MB） |
+| 更久 | 每分钟一条，分位数用这一分钟的全部 1200 个样本计算 | RRD（1 分钟 → 5 分钟 → 15 分钟 → 1 小时逐级汇总） |
+
+- 连接断开期间每个槽记为丢失；采集器没运行的时间是空白，不会被算成丢包。
+- 离线 / 恢复通知照常工作（一分钟内没有收到任何 pong 算这一轮失败）。
+- 后台「系统自检」会显示采集器心跳。命令行也可以直接测：`php -r` 调用 `play_probe_once()`，或在后台编辑页点「测试连接」。
+- 单元测试：`php tests/ring_test.php`（不需要 php-rrd 和网络）。
 
 ## 离线通知
 

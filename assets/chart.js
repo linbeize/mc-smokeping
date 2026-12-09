@@ -23,6 +23,8 @@
   }
   function fmtTs(ts, tz, mode) {
     const p = tzParts(ts, tz);
+    if (mode === 'sec') return `${p.hour}:${p.minute}:${p.second}`;
+    if (mode === 'fullsec') return `${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
     if (mode === 'input') return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
     if (mode === 'full') return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
     if (mode === 'date') return `${p.month}-${p.day}`;
@@ -49,7 +51,7 @@
     const n = raw / p;
     return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
   }
-  const X_STEPS = [60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 1209600, 2592000];
+  const X_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 1209600, 2592000];
 
   function fmtMs(v) { return v == null ? '—' : (v >= 100 ? v.toFixed(0) : v.toFixed(1)) + ' ms'; }
   function fmtPct(v) { return v == null ? '—' : (v * 100).toFixed(v > 0 && v < 0.01 ? 2 : 1) + '%'; }
@@ -129,12 +131,11 @@
       this._X = X; this._g = g;
 
       // ---- Y 轴范围：避免偶发尖峰把图压扁（尖峰会被截顶）
-      let m50 = 0, m75 = 0, m100 = 0;
-      for (let i = 0; i < d.ts.length; i++) {
-        if (d.p50[i] != null) m50 = Math.max(m50, d.p50[i]);
-        if (d.p75[i] != null) m75 = Math.max(m75, d.p75[i]);
-        if (d.p100[i] != null) m100 = Math.max(m100, d.p100[i]);
-      }
+      // 取 98 分位而不是最大值：逐 ping 的精细数据里一两个孤立的尖峰不应该把整张图压扁
+      const q98 = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); return v.length ? v[Math.min(v.length - 1, Math.floor(v.length * .98))] : 0; };
+      const m50 = q98(d.p50), m75 = q98(d.p75);
+      let m100 = 0;
+      for (let i = 0; i < d.ts.length; i++) if (d.p100[i] != null) m100 = Math.max(m100, d.p100[i]);
       let top = Math.min(m100, Math.max(m75 * 1.4, m50 * 2));
       top = Math.max(top, m50 * 1.15, 5);
       const ys = niceStep(top / 5);
@@ -159,7 +160,7 @@
       const span = E - S;
       const xs = X_STEPS.find(s => span / s <= Math.max(3, g.pw / 90)) || X_STEPS[X_STEPS.length - 1];
       const off = tzOffset(S, this.tz);
-      const mode = xs >= 86400 ? 'date' : span > 86400 ? 'dt' : 'time';
+      const mode = xs >= 86400 ? 'date' : span > 86400 ? 'dt' : xs < 60 ? 'sec' : 'time';
       c.textAlign = 'center'; c.textBaseline = 'top';
       for (let t = Math.ceil((S + off) / xs) * xs - off; t <= E; t += xs) {
         const x = Math.round(X(t)) + .5;
@@ -241,7 +242,7 @@
       if (i < 0) { this.tipEl.style.display = 'none'; return; }
       const t = d.ts[i];
       const rows = [
-        `<b>${fmtTs(t - d.step, this.tz, 'full')}${d.step > 60 ? ' ~ ' + fmtTs(t, this.tz, 'time') : ''}</b>`,
+        `<b>${d.step < 60 ? fmtTs(t - d.step, this.tz, 'fullsec') + (d.step < 1 ? '.' + String(Math.round(((t - d.step) % 1 + 1) % 1 * 10) % 10) : '') + (d.step >= 1 ? ' ~ ' + fmtTs(t, this.tz, 'sec') : '') : fmtTs(t - d.step, this.tz, 'full') + (d.step > 60 ? ' ~ ' + fmtTs(t, this.tz, 'time') : '')}</b>`,
         `中位数 <b>${fmtMs(d.p50[i])}</b>`,
         `最小 / 最大 ${fmtMs(d.p0[i])} / ${fmtMs(d.p100[i])}`,
         `P25 / P75 ${fmtMs(d.p25[i])} / ${fmtMs(d.p75[i])}`,

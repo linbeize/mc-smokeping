@@ -6,6 +6,10 @@ require_admin();
 $list = targets();
 $hb = read_json(heartbeat_path());
 $hbAge = $hb ? time() - (int)$hb['ts'] : null;
+$nPlay = count(array_filter($list, function ($t) { return $t['enabled'] && $t['mode'] === 'play'; }));
+$nStatus = count(array_filter($list, function ($t) { return $t['enabled'] && $t['mode'] !== 'play'; }));
+$cb = read_json(data_dir() . '/collector.json');
+$cbAge = $cb ? time() - (int)$cb['ts'] : null;
 
 $dd = data_dir();
 $rootReal = realpath(MC3_ROOT) ?: MC3_ROOT;
@@ -16,9 +20,13 @@ $checks = [
   [version_compare(PHP_VERSION, '7.4', '>='), 'PHP ' . PHP_VERSION, '需要 PHP 7.4 及以上'],
   [rrd_available(), 'php-rrd 扩展', rrd_available() ? '已加载' : '未加载：apt install php-rrd 后重启 php-fpm'],
   [is_writable($dd), '数据目录可写', $dd],
-  [$hbAge !== null && $hbAge < 150, 'cron 采集',
+  [$hbAge !== null && $hbAge < 150 ? true : ($nStatus === 0 && $hbAge === null ? null : false), 'cron 采集',
     $hbAge === null ? '从未运行过。请添加 crontab：* * * * * php ' . MC3_ROOT . '/rrd_probe.php >/dev/null 2>&1'
       : '上次 ' . human_ago($hb['ts']) . '，耗时 ' . round($hb['duration_ms'] / 1000, 1) . ' 秒，' . $hb['targets'] . ' 个目标'],
+  [$nPlay === 0 ? null : ($cbAge !== null && $cbAge < 30), '游戏内 ping 采集器',
+    $nPlay === 0 ? '没有「游戏内 ping」模式的目标（可选功能，见目标编辑页）'
+      : ($cbAge === null ? '从未运行。请启动常驻服务：systemctl enable --now mc3-collector（见 deploy/mc3-collector.service）'
+        : ($cbAge >= 30 ? '已停止：最后心跳 ' . human_ago($cb['ts']) . '（systemctl status mc3-collector）' : '运行中，' . count($cb['targets'] ?? []) . ' 个目标，循环最大耗时 ' . ($cb['max_loop_ms'] ?? '?') . ' ms'))],
   // 采集跑在 CLI 下，以 heartbeat 里 CLI 上报的为准（宝塔等面板常在 FPM 中禁用 proc_open，但 CLI 不受影响）
   [$cliProc = isset($hb['proc_open']) ? (bool)$hb['proc_open'] : (function_exists('proc_open') ? true : null),
     '并发探测 (CLI proc_open)',

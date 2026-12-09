@@ -3,7 +3,7 @@
 if (defined('MC3_BOOT')) return;
 define('MC3_BOOT', 1);
 define('MC3_ROOT', dirname(__DIR__));
-define('MC3_VERSION', '2.1.0');
+define('MC3_VERSION', '2.2.0');
 
 // RRD 一次探测的时间预算：必须在 cron 的 60 秒内完成
 define('MC3_PROBE_BUDGET_MS', 50000);
@@ -20,7 +20,8 @@ function app_config(): array {
 }
 
 function data_dir(): string {
-  return rtrim(app_config()['data_dir'] ?? (MC3_ROOT . '/data'), '/\\');
+  $env = getenv('MC3_DATA_DIR');   // 测试/多实例时用环境变量覆盖
+  return rtrim($env ?: (app_config()['data_dir'] ?? (MC3_ROOT . '/data')), '/\\');
 }
 
 function settings_path(): string { return data_dir() . '/settings.json'; }
@@ -149,6 +150,8 @@ function target_defaults(): array {
     'timeout_ms' => 1500, 'probes_per_minute' => 5, 'probe_interval_ms' => 1500,
     'protocol_version' => 760, 'srv' => true, 'enabled' => true, 'public' => true,
     'notify' => true, 'note' => '',
+    // status = 服务器列表 ping（每分钟 N 次，写 RRD）；play = 游戏内 ping（F3+3 同款，20 次/秒，由 rrd_collector.php 常驻采集）
+    'mode' => 'status',
   ];
 }
 
@@ -215,7 +218,9 @@ function normalize_target(array $in, ?array $existing, array &$errors, array $al
   $int('protocol_version', -1, 100000, '协议版本');
 
   $budget = $t['probes_per_minute'] * $t['timeout_ms'] + max(0, $t['probes_per_minute'] - 1) * $t['probe_interval_ms'];
-  if ($budget > MC3_PROBE_BUDGET_MS) {
+  $mode = (string)($in['mode'] ?? $d['mode']);
+  $t['mode'] = in_array($mode, ['status', 'play'], true) ? $mode : 'status';
+  if ($t['mode'] === 'status' && $budget > MC3_PROBE_BUDGET_MS) {
     $errors[] = sprintf('最坏情况下一轮探测要 %.1f 秒，超过 %d 秒预算（会导致 cron 重叠），请减少次数/超时/间隔',
       $budget / 1000, MC3_PROBE_BUDGET_MS / 1000);
   }
@@ -253,6 +258,7 @@ function parse_time_any($v): ?int {
 
 function range_map(): array {
   return [
+    '5m' => ['5 分钟', 300], '30m' => ['30 分钟', 1800],   // 仅 play 模式目标有意义（逐 ping 级别的数据）
     '1h' => ['1 小时', 3600], '6h' => ['6 小时', 6 * 3600], '12h' => ['12 小时', 12 * 3600],
     '1d' => ['1 天', 86400], '7d' => ['7 天', 7 * 86400], '1m' => ['30 天', 30 * 86400],
     '1y' => ['1 年', 365 * 86400],

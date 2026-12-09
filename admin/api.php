@@ -19,6 +19,13 @@ if ($action === 'test') {
   session_write_close();   // 测试可能耗时数秒，别锁住会话
   @set_time_limit(60);
 
+  if (($_POST['mode'] ?? '') === 'play') {
+    require dirname(__DIR__) . '/lib/ring.php';
+    require dirname(__DIR__) . '/lib/play_session.php';
+    $r = play_probe_once($host, $port, 5.0);
+    json_out($r['ok'] ? ['ok' => true, 'play' => $r] : ['ok' => false, 'error' => $r['error'] ?? '测试失败', 'play' => $r]);
+  }
+
   $res = mc_resolve($host, $port, $srv);
   $results = []; $info = null;
   for ($i = 0; $i < 3; $i++) {

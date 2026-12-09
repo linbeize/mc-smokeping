@@ -1,0 +1,23 @@
+# /etc/systemd/system/mc3-collector.service
+# 游戏内 ping（F3+3 同款）常驻采集器。只有存在「游戏内 ping」模式的目标时才需要启用：
+#   systemctl enable --now mc3-collector
+# 宝塔面板请把 User/Group 改成 www，路径改成站点目录。
+[Unit]
+Description=MC Smokeping in-game ping collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+ExecStart=/usr/bin/php /var/www/html/rrd_collector.php
+Restart=always
+RestartSec=3
+# 20 次/秒 × 每个目标，占用很小；这里只是保险
+CPUQuota=30%
+MemoryMax=128M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

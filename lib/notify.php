@@ -62,7 +62,10 @@ function process_alerts(array $targets, int $roundStart): void {
     }
     $new[$id] = $a;
   }
-  write_json(alerts_path(), $new);   // 已删除/停用的目标自然被清掉
+  // 保留不在本次列表里、但仍存在的目标（status 探测与 play 采集器各管各的，共用这个文件）；已删除的目标被清掉
+  $passed = array_column($targets, 'id');
+  foreach (targets() as $t) if (!in_array($t['id'], $passed, true) && isset($old[$t['id']])) $new[$t['id']] = $old[$t['id']];
+  write_json(alerts_path(), $new);
 }
 
 /* ============================ 后台表单 ============================ */
