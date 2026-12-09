@@ -126,7 +126,7 @@ if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
 
 $t0 = microtime(true);
 $list = array_values(array_filter(targets(true), function ($t) { return ($t['mode'] ?? 'status') !== 'play'; }));   // play 目标由 rrd_collector.php 采集
-$php = app_config()['php_binary'] ?: PHP_BINARY;
+$php = (app_config()['php_binary'] ?? '') ?: PHP_BINARY;
 $maxPar = max(1, (int)(app_config()['max_parallel'] ?? 16));
 $canSpawn = function_exists('proc_open') && $php && count($list) > 1;
 
