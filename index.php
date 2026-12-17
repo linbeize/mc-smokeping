@@ -51,6 +51,7 @@ $title = (string)site('title') . ($PAGE === 'play' ? ' · 游戏内延迟' : '')
     <h1><?= h($title) ?></h1>
     <span class="sp"></span>
     <span class="muted small" id="updated"></span>
+    <?php if (count($all) >= 2): ?><a class="btn sm" href="compare.php<?= $target !== '' ? '?a=' . h(urlencode($target)) : '' ?>">延迟对比</a><?php endif; ?>
     <?php if ($otherCount > 0): ?><a class="btn sm" href="<?= $PAGE === 'play' ? 'index.php' : 'play.php' ?>"><?= $PAGE === 'play' ? '← 服务器列表延迟' : '游戏内延迟 →' ?></a><?php endif; ?>
     <a class="btn sm" href="admin/">管理后台</a>
   </div>

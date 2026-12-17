@@ -8,6 +8,7 @@ Smokeping 风格的 **Minecraft Java 版服务器延迟 / 丢包监控**，纯 P
 - 管理后台：增删改目标、测试连接、启停 / 隐藏、系统自检、采集日志、站点设置
 - 离线 / 恢复通知：Webhook（通用 JSON、企业微信、钉钉、飞书、Discord、Telegram）和 SMTP 邮件
 - 支持 SRV 记录，多个目标并发采集
+- **延迟对比（v2.3，`compare.php`）**：任选两个节点叠加在同一张图上，下方是逐点差值，并给出平均/中位/P95/抖动/丢包/可用率的对比表和「谁更快、多少个百分点的时间更快」的结论；两个都是游戏内 ping 目标时 24 小时内用逐 ping 的精细数据
 - **游戏内 ping（F3+3 同款，v2.2）**：常驻采集器登录进游戏，每 50ms 一个 ping（20 次/秒，与原版客户端一致）；最近 24 小时保留逐个 ping 的精细数据和实时图，更早的按分钟汇总
 
 ![前台](docs/screenshot-front.png)
@@ -116,6 +117,8 @@ runuser -u www -- /www/server/php/82/bin/php /www/wwwroot/example.com/cli.php pa
 
 ```
 index.php        前台
+compare.php      两个节点的延迟对比页
+play.php         游戏内延迟页
 graph.php        PNG 图（带 60 秒缓存）
 api.php          只读 JSON 接口
 rrd_probe.php    采集脚本（只能在命令行运行；服务器列表 ping）

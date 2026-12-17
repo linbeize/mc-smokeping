@@ -3,7 +3,7 @@
 if (defined('MC3_BOOT')) return;
 define('MC3_BOOT', 1);
 define('MC3_ROOT', dirname(__DIR__));
-define('MC3_VERSION', '2.2.0');
+define('MC3_VERSION', '2.3.0');
 
 // RRD 一次探测的时间预算：必须在 cron 的 60 秒内完成
 define('MC3_PROBE_BUDGET_MS', 50000);
