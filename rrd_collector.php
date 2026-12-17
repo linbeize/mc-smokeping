@@ -171,7 +171,7 @@ while ($running) {
       foreach ($w as $fp) if (isset($map[(int)$fp])) $map[(int)$fp]->onWritable($t);
       foreach ($r as $fp) if (isset($map[(int)$fp])) $map[(int)$fp]->onReadable($t);
     }
-  } else usleep(5000);
+  } else usleep($tracks ? 5000 : 500000);   // 没有游戏内目标时基本不占 CPU
 
   $lag = (microtime(true) - $loopStart) * 1000;
   if ($lag > $maxLagMs) $maxLagMs = $lag;

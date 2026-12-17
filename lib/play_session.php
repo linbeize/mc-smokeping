@@ -88,7 +88,14 @@ class PlayLink {
   private function resolve(float $now): string {
     if ($this->addr !== '' && $now - $this->addrAt < 300) return $this->addr;
     $ip = $this->host;
-    if (!filter_var($ip, FILTER_VALIDATE_IP)) { $r = @gethostbyname($this->host); $ip = ($r !== $this->host) ? $r : ''; }
+    if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+      // 先找 IPv4；只有 AAAA 记录的域名（纯 IPv6 节点）gethostbyname 解析不到，再查 AAAA
+      $r = @gethostbyname($this->host);
+      $ip = ($r !== $this->host) ? $r : '';
+      if ($ip === '' && function_exists('dns_get_record')) {
+        foreach ((array)@dns_get_record($this->host, DNS_AAAA) as $rec) if (!empty($rec['ipv6'])) { $ip = $rec['ipv6']; break; }
+      }
+    }
     $this->addr = $ip; $this->addrAt = $now;
     return $ip;
   }
